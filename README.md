@@ -10,9 +10,9 @@ This repository extends the Milestone 2 PostgreSQL database design with a Node.j
 
 | Name | Student ID | Role |
 |---|---|---|
-| Abdelrahman | 16010024 | Backend Developer & API Integration |
+| Abdelrahman | 16010024 | Team Leader & GitHub / Postman Integration |
 | Nadeen | 13007139 | Database & Documentation |
-| Omar | 13007367 | Team Leader & GitHub / Postman Integration |
+| Omar | 13007367 | Backend Developer & API Integration |
 
 ## Project Scope
 
