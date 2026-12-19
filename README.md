@@ -1,10 +1,10 @@
 # Smart Bike Rental App
 
-**GIU Software Engineering — Milestone 3: Backend APIs & Endpoints**
+## GIU Software Engineering — Milestone 3: Backend APIs & Endpoints
 
 A Smart Bike Rental System that allows riders to find bike stations, rent bikes using QR codes, return bikes, and report damage. Administrators manage bikes, stations, users, and pricing plans.
 
-This repository extends the Milestone 2 PostgreSQL database design with a Node.js and Express backend API.
+This milestone extends the Milestone 2 PostgreSQL database design with a Node.js and Express REST API.
 
 ## Team Members
 
@@ -16,141 +16,77 @@ This repository extends the Milestone 2 PostgreSQL database design with a Node.j
 
 ## Project Scope
 
-Milestone 3 focuses on implementing a backend REST API using:
+Milestone 3 implements backend functionality using:
 
 - Node.js
 - Express.js
 - PostgreSQL
 - JWT Authentication
-- Role-based Authorization
+- Role-Based Authorization
 - Device Authentication
+- REST API Endpoints
 - Postman API Testing
 
-The milestone covers backend functionality only. Frontend development is outside the scope of this milestone.
+Frontend development is outside the scope of this milestone.
 
 ## System Architecture
 
 The backend follows a layered architecture:
 
-```text
-Client / Postman
-       |
-       v
-     Routes
-       |
-       v
-   Middleware
-       |
-       v
-  Controllers
-       |
-       v
-    Services
-       |
-       v
-   PostgreSQL
-```
+- **Routes:** Define API endpoints.
+- **Controllers:** Handle incoming requests and responses.
+- **Services:** Implement business logic.
+- **Middleware:** Handle authentication, authorization, and validation.
+- **Config:** Manage database connectivity and configuration.
 
-- **Routes:** Define API endpoints and middleware.
-- **Middleware:** Handles authentication, authorization, and device validation.
-- **Controllers:** Handle HTTP requests and responses.
-- **Services:** Implement business logic and database operations.
-- **Database:** Stores users, bikes, stations, rentals, and related information.
-
-## Repository Structure
-
-```text
-.
-├── src/
-│   ├── app.js
-│   ├── server.js
-│   ├── config/
-│   ├── controllers/
-│   ├── middleware/
-│   ├── routes/
-│   ├── services/
-│   └── utils/
-├── schema/
-│   ├── 01_create_tables.sql
-│   ├── 03_seed_data.sql
-│   └── 04_milestone3_api.sql
-├── postman/
-│   └── Smart Bike Rental API.postman_collection.json
-├── docs/
-│   ├── erd.jpeg
-│   └── copilot/
-├── .env.example
-├── .gitignore
-├── package.json
-└── README.md
-```
-
-## Requirements
+## Prerequisites
 
 - Node.js 20 or newer
 - PostgreSQL 14 or newer
-- pgAdmin 4
+- pgAdmin 4 (optional)
 - Postman
 
 ## Database Setup
 
-1. Open pgAdmin 4 and connect to your PostgreSQL server.
-2. Create a database named `smart_bike_rental`.
-3. Open the Query Tool for the new database.
-4. Execute the SQL scripts in the following order:
+Create a PostgreSQL database named:
 
-   1. `schema/01_create_tables.sql`
-   2. `schema/03_seed_data.sql`
-   3. `schema/04_milestone3_api.sql`
+`smart_bike_rental`
 
-**Important:** The initial table creation script drops and recreates the core tables. Use it only when setting up a fresh development database or when intentionally resetting the database.
+Run the SQL scripts from the project root in the following order:
+
+1. `schema/01_create_tables.sql` — Creates the required database tables.
+2. `schema/03_seed_data.sql` — Inserts sample data.
+3. `schema/04_milestone3_api.sql` — Applies the database changes required for Milestone 3.
+
+**Important:** Run the first script only on a fresh development database. It drops and recreates core tables and may delete existing data.
 
 ## Backend Setup
 
-Install the project dependencies:
+1. Install dependencies:
 
-```bash
-npm install
-```
+   `npm install`
 
-Create your environment file from the example:
+2. Copy `.env.example` to `.env`.
 
-```bash
-cp .env.example .env
-```
+3. Configure the environment variables in `.env`, including:
 
-Configure the following environment variables in `.env`:
+   - `DATABASE_URL`
+   - `JWT_SECRET`
+   - `DEVICE_KEY`
 
-```env
-PORT=3000
-DATABASE_URL=postgres://postgres:<password>@localhost:5432/smart_bike_rental
-JWT_SECRET=<your-secret-key>
-DEVICE_KEY=<your-device-key>
-```
+4. Start the development server:
 
-Replace the placeholder values with your local configuration.
+   `npm run dev`
 
-Start the development server:
+The API runs at:
 
-```bash
-npm run dev
-```
-
-The API is configured to run at:
-
-```text
-http://localhost:3000
-```
+`http://localhost:3000`
 
 Health check:
 
-```text
-GET /health
-```
+`GET /health`
 
 ## API Endpoints
-
-The API endpoints are organized into the following modules.
 
 | Module | Method | Endpoint | Access |
 |---|---|---|---|
@@ -179,13 +115,13 @@ The API endpoints are organized into the following modules.
 The backend uses:
 
 - **JWT Authentication:** Verifies user identity through signed tokens.
-- **Role-based Authorization:** Restricts protected operations based on user roles.
-- **Device Authentication:** Validates bike device requests using a device key.
-- **Password Hashing:** Uses bcrypt to securely hash user passwords.
+- **Role-Based Authorization:** Restricts protected operations according to user roles.
+- **Device Authentication:** Validates bike-device requests using a device key.
+- **Password Hashing:** Uses bcrypt to securely store passwords.
 - **Input Validation:** Validates request parameters and data.
 - **Environment Variables:** Keeps sensitive configuration outside the source code.
 
-The `.env` file and `node_modules/` directory must not be committed to GitHub.
+Never commit `.env` or `node_modules/` to GitHub. Keep `.env.example` with placeholder values only.
 
 ## Postman API Testing
 
@@ -193,22 +129,17 @@ The Postman collection is located at:
 
 `postman/Smart Bike Rental API.postman_collection.json`
 
-It contains requests organized by API module, including authentication, users, stations, bikes, rentals, pricing, and reports.
-
-The collection uses environment or collection variables for values such as:
+Set the required collection variables before testing, including:
 
 - `baseUrl`
 - `riderToken`
 - `adminToken`
 - `deviceKey`
-- `bikeId`
-- `qrPayload`
+- Required station, bike, and rental IDs
 
-**Postman shared collection link:** To be added after publishing the collection through Postman Share.
+Run the SQL scripts and start the backend before executing the collection.
 
-Run the collection using Postman's Collection Runner to verify the API requests and their expected responses.
-
-## Expected HTTP Status Codes
+## HTTP Status Codes
 
 | Status | Meaning |
 |---|---|
@@ -219,23 +150,7 @@ Run the collection using Postman's Collection Runner to verify the API requests 
 | 403 | Forbidden |
 | 404 | Not Found |
 | 409 | Conflict |
-
-## Security and Configuration Notes
-
-- Never commit `.env`.
-- Keep `.env.example` with placeholder values only.
-- Do not commit `node_modules/`.
-- Use valid database credentials and secure JWT/device secrets.
-- Protected endpoints require the appropriate authentication.
-
-## Milestone 3 Deliverables
-
-- Layered Node.js and Express backend.
-- PostgreSQL database migration for Milestone 3.
-- Authentication and authorization middleware.
-- REST API endpoints.
-- Postman collection JSON.
-- Backend setup and documentation.
+| 500 | Internal Server Error |
 
 ## Project Repository
 
