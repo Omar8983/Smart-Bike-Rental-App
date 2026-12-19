@@ -1,207 +1,244 @@
 # Smart Bike Rental App
 
-A simple bike rental system where riders can find a station, rent a bike by scanning its QR code, return it at any station, and report damage. Admins and the bike company manage stations, bikes, and pricing plans.
+**GIU Software Engineering — Milestone 3: Backend APIs & Endpoints**
 
-**GIU Software Engineering — Milestone 2 (Database Design)**
+A Smart Bike Rental System that allows riders to find bike stations, rent bikes using QR codes, return bikes, and report damage. Administrators manage bikes, stations, users, and pricing plans.
 
-This repository contains the PostgreSQL database design for the Must-have user stories from Milestone 1: the schema, sample seed data, and the ERD.
+This repository extends the Milestone 2 PostgreSQL database design with a Node.js and Express backend API.
 
----
-
-## Team
+## Team Members
 
 | Name | Student ID | Role |
-| ---- | ---------- | ---- |
-| _TBD_ | _TBD_ | _TBD_ |
-| _TBD_ | _TBD_ | _TBD_ |
-| _TBD_ | _TBD_ | _TBD_ |
-| _TBD_ | _TBD_ | _TBD_ |
-
----
+|---|---|---|
+| Abdelrahman | 16010024 | Backend Developer & API Integration |
+| Nadeen | 13007139 | Database & Documentation |
+| Omar | 13007367 | Team Leader & GitHub / Postman Integration |
 
 ## Project Scope
 
-Only the **Must-have** user stories from Milestone 1 are covered:
+Milestone 3 focuses on implementing a backend REST API using:
 
-- User accounts with three roles: `rider`, `admin`, `company`
-- Docking stations with location, capacity, and operating information
-- Bikes identified by a unique QR code, with a status
-- Renting and returning bikes (start/end station, start/end time, cost)
-- Pricing plans (hourly, daily, weekly)
-- Damage reporting for bikes
+- Node.js
+- Express.js
+- PostgreSQL
+- JWT Authentication
+- Role-based Authorization
+- Device Authentication
+- Postman API Testing
 
-Out of scope: reservations, payment gateways, notifications, AI features, and any backend, API, or frontend code.
+The milestone covers backend functionality only. Frontend development is outside the scope of this milestone.
 
----
+## System Architecture
+
+The backend follows a layered architecture:
+
+```text
+Client / Postman
+       |
+       v
+     Routes
+       |
+       v
+   Middleware
+       |
+       v
+  Controllers
+       |
+       v
+    Services
+       |
+       v
+   PostgreSQL
+```
+
+- **Routes:** Define API endpoints and middleware.
+- **Middleware:** Handles authentication, authorization, and device validation.
+- **Controllers:** Handle HTTP requests and responses.
+- **Services:** Implement business logic and database operations.
+- **Database:** Stores users, bikes, stations, rentals, and related information.
 
 ## Repository Structure
 
 ```text
 .
-├── README.md
+├── src/
+│   ├── app.js
+│   ├── server.js
+│   ├── config/
+│   ├── controllers/
+│   ├── middleware/
+│   ├── routes/
+│   ├── services/
+│   └── utils/
+├── schema/
+│   ├── 01_create_tables.sql
+│   ├── 03_seed_data.sql
+│   └── 04_milestone3_api.sql
+├── postman/
+│   └── Smart Bike Rental API.postman_collection.json
 ├── docs/
-│   ├── erd.drawio          (editable ERD, to be added)
-│   └── erd.jpeg            (ERD image)
-└── schema/
-    ├── 01_create_tables.sql
-    └── 03_seed_data.sql
+│   ├── erd.jpeg
+│   └── copilot/
+├── .env.example
+├── .gitignore
+├── package.json
+└── README.md
 ```
-
----
-
-## Database Tables
-
-The database has exactly **six** tables.
-
-| Table | Purpose | Key columns |
-| ----- | ------- | ----------- |
-| `users` | All accounts: riders, admins, and the company. | `user_id` (PK), `email` (unique), `role` (`rider` / `admin` / `company`) |
-| `stations` | Docking stations where bikes are picked up and returned. | `station_id` (PK), `name` (unique), `capacity` (> 0), `is_active` |
-| `bikes` | Each physical bike. | `bike_id` (PK), `station_id` (FK, NULL while rented), `qr_code` (unique), `status` (`available` / `rented` / `maintenance`) |
-| `rentals` | One row per rental, from start to return. | `rental_id` (PK), `user_id`, `bike_id`, `start_station_id`, `end_station_id`, `pricing_plan_id` (FKs), `status` (`active` / `completed` / `cancelled`), `total_cost` |
-| `pricing_plans` | Available price plans. | `pricing_plan_id` (PK), `name` (unique), `duration` (`INTERVAL`), `price` (≥ 0), `is_active` |
-| `damage_reports` | Problems reported by users about a bike. | `report_id` (PK), `bike_id`, `user_id` (FKs), `issue_type`, `status` (`open` / `in_progress` / `resolved`) |
-
-Main rules enforced by the schema:
-
-- A **rented** bike has no station (`station_id IS NULL`).
-- An **active** rental has no end time, end station, or cost yet.
-- A **completed** rental must have an end time, end station, and cost.
-- `end_time` must be after `start_time`.
-- A bike can be in at most **one active rental** at a time (partial unique index).
-- Records referenced by rentals (users, bikes, stations, pricing plans) cannot be deleted (`ON DELETE RESTRICT`), so rental history is kept. Stations and plans are retired with `is_active = FALSE` instead.
-
-The design is in Third Normal Form (3NF): every non-key column depends only on its table's primary key, and there is no duplicated data between tables (for example, prices live only in `pricing_plans`, station details only in `stations`).
-
----
-
-## Relationships
-
-| # | Relationship | Foreign key | Nullable | ON DELETE |
-| - | ------------ | ----------- | -------- | --------- |
-| 1 | `users` (1) → `rentals` (N) | `rentals.user_id` | No | RESTRICT |
-| 2 | `bikes` (1) → `rentals` (N) | `rentals.bike_id` | No | RESTRICT |
-| 3 | `stations` (1) → `bikes` (N) | `bikes.station_id` | Yes (bike is out on a rental) | RESTRICT |
-| 4 | `stations` (1) → `rentals` (N), start | `rentals.start_station_id` | No | RESTRICT |
-| 5 | `stations` (1) → `rentals` (N), end | `rentals.end_station_id` | Yes (rental still active) | RESTRICT |
-| 6 | `pricing_plans` (1) → `rentals` (N) | `rentals.pricing_plan_id` | No | RESTRICT |
-| 7 | `users` (1) → `damage_reports` (N) | `damage_reports.user_id` | No | RESTRICT |
-| 8 | `bikes` (1) → `damage_reports` (N) | `damage_reports.bike_id` | No | CASCADE |
-
-The reason for each `ON DELETE` choice is written as a comment next to the foreign key in [`schema/01_create_tables.sql`](schema/01_create_tables.sql).
-
----
-
-## Entity-to-User-Story Traceability
-
-> **TODO:** Replace each `US-??` with the actual Must-have story IDs from the Milestone 1 document.
-
-| Table | Must-have user story ID(s) | What the stories need |
-| ----- | -------------------------- | --------------------- |
-| `users` | US-?? | Register / log in; role-based access for rider, admin, company |
-| `stations` | US-?? | View stations and their availability; admin manages stations |
-| `bikes` | US-?? | Scan a bike's QR code; see bike status; admin/company manages bikes |
-| `rentals` | US-?? | Start a rental, end a rental at a station, view rental cost/history |
-| `pricing_plans` | US-?? | View and choose hourly / daily / weekly plans; admin manages plans |
-| `damage_reports` | US-?? | Rider reports bike damage; admin/company tracks and resolves reports |
-
----
-
-## ERD
-
-[Editable ERD](docs/erd.drawio)
-
-![Database ERD](docs/erd.jpeg)
-
----
 
 ## Requirements
 
-- **PostgreSQL** 14 or newer (tested with PostgreSQL 18)
-- **pgAdmin 4**
+- Node.js 20 or newer
+- PostgreSQL 14 or newer
+- pgAdmin 4
+- Postman
 
-No extensions or other dependencies are needed.
+## Database Setup
 
----
+1. Open pgAdmin 4 and connect to your PostgreSQL server.
+2. Create a database named `smart_bike_rental`.
+3. Open the Query Tool for the new database.
+4. Execute the SQL scripts in the following order:
 
-## Setup with pgAdmin 4
+   1. `schema/01_create_tables.sql`
+   2. `schema/03_seed_data.sql`
+   3. `schema/04_milestone3_api.sql`
 
-1. Open **pgAdmin 4** and connect to your local PostgreSQL server.
-2. In the browser tree, right-click **Databases** → **Create** → **Database...**
-3. Name it `smart_bike_rental` and click **Save**.
-4. Select the new `smart_bike_rental` database, then open **Tools** → **Query Tool**.
+**Important:** The initial table creation script drops and recreates the core tables. Use it only when setting up a fresh development database or when intentionally resetting the database.
 
-## Running the SQL Scripts
+## Backend Setup
 
-Run the scripts **in numeric order** in the Query Tool:
-
-1. Click **Open File** (folder icon), choose `schema/01_create_tables.sql`, then press **Execute** (F5).
-2. Open `schema/03_seed_data.sql` and press **Execute** (F5).
-
-Both scripts should finish without errors. The first script drops and recreates the six tables, so running it again **deletes all existing data**.
-
-Alternatively, using `psql`:
+Install the project dependencies:
 
 ```bash
-createdb smart_bike_rental
-psql -d smart_bike_rental -f schema/01_create_tables.sql
-psql -d smart_bike_rental -f schema/03_seed_data.sql
+npm install
 ```
 
----
+Create your environment file from the example:
 
-## Verification
-
-Run these queries in the Query Tool after both scripts.
-
-**1. The six tables exist:**
-
-```sql
-SELECT table_name
-FROM information_schema.tables
-WHERE table_schema = 'public'
-ORDER BY table_name;
+```bash
+cp .env.example .env
 ```
 
-Expected: `bikes`, `damage_reports`, `pricing_plans`, `rentals`, `stations`, `users`.
+Configure the following environment variables in `.env`:
 
-**2. Sample data was inserted:**
-
-```sql
-SELECT 'users' AS table_name, COUNT(*) FROM users
-UNION ALL SELECT 'stations', COUNT(*) FROM stations
-UNION ALL SELECT 'bikes', COUNT(*) FROM bikes
-UNION ALL SELECT 'pricing_plans', COUNT(*) FROM pricing_plans
-UNION ALL SELECT 'rentals', COUNT(*) FROM rentals
-UNION ALL SELECT 'damage_reports', COUNT(*) FROM damage_reports;
+```env
+PORT=3000
+DATABASE_URL=postgres://postgres:<password>@localhost:5432/smart_bike_rental
+JWT_SECRET=<your-secret-key>
+DEVICE_KEY=<your-device-key>
 ```
 
-Expected: users 5, stations 3, bikes 6, pricing_plans 3, rentals 5, damage_reports 3.
+Replace the placeholder values with your local configuration.
 
-**3. Relationships work (rentals with user, bike, stations, and plan):**
+Start the development server:
 
-```sql
-SELECT r.rental_id, u.full_name, b.qr_code,
-       s1.name AS start_station, s2.name AS end_station,
-       p.name AS plan, r.status, r.total_cost
-FROM rentals r
-JOIN users u          ON u.user_id = r.user_id
-JOIN bikes b          ON b.bike_id = r.bike_id
-JOIN stations s1      ON s1.station_id = r.start_station_id
-LEFT JOIN stations s2 ON s2.station_id = r.end_station_id
-JOIN pricing_plans p  ON p.pricing_plan_id = r.pricing_plan_id
-ORDER BY r.rental_id;
+```bash
+npm run dev
 ```
 
-**4. Constraints reject bad data (each statement should fail with an error):**
+The API is configured to run at:
 
-```sql
--- Foreign key: user 999 does not exist
-INSERT INTO rentals (user_id, bike_id, start_station_id, pricing_plan_id) VALUES (999, 1, 1, 1);
-
--- UNIQUE: duplicate email
-INSERT INTO users (full_name, email, password_hash) VALUES ('Test', 'ahmed.hassan@example.com', 'x');
-
--- CHECK: invalid role
-INSERT INTO users (full_name, email, password_hash, role) VALUES ('Test', 'test@example.com', 'x', 'superuser');
+```text
+http://localhost:3000
 ```
+
+Health check:
+
+```text
+GET /health
+```
+
+## API Endpoints
+
+The API endpoints are organized into the following modules.
+
+| Module | Method | Endpoint | Access |
+|---|---|---|---|
+| Authentication | POST | `/api/auth/register` | Public |
+| Authentication | POST | `/api/auth/login` | Public |
+| Users | GET | `/api/users/me` | JWT |
+| Users | PATCH | `/api/users/me` | JWT |
+| Users | GET | `/api/users/me/stats` | JWT |
+| Stations | GET | `/api/stations` | JWT |
+| Stations | POST | `/api/stations` | Admin |
+| Bikes | GET | `/api/bikes` | JWT |
+| Bikes | POST | `/api/bikes` | Admin |
+| Bikes | PATCH | `/api/bikes/:id/status` | Admin |
+| Bikes | POST | `/api/bikes/:id/unlock` | Rider |
+| Bikes | GET | `/api/bikes/:id/lock-status` | Device |
+| Bikes | POST | `/api/bikes/:id/location` | Device |
+| Bikes | GET | `/api/bikes/:id/location` | JWT |
+| Rentals | POST | `/api/rentals/:id/end` | JWT |
+| Rentals | GET | `/api/rentals/history` | JWT |
+| Reports | POST | `/api/reports` | JWT |
+| Reports | GET | `/api/reports` | Admin |
+| Admin | GET | `/api/admin/stats` | Admin |
+
+## Authentication and Security
+
+The backend uses:
+
+- **JWT Authentication:** Verifies user identity through signed tokens.
+- **Role-based Authorization:** Restricts protected operations based on user roles.
+- **Device Authentication:** Validates bike device requests using a device key.
+- **Password Hashing:** Uses bcrypt to securely hash user passwords.
+- **Input Validation:** Validates request parameters and data.
+- **Environment Variables:** Keeps sensitive configuration outside the source code.
+
+The `.env` file and `node_modules/` directory must not be committed to GitHub.
+
+## Postman API Testing
+
+The Postman collection is located at:
+
+`postman/Smart Bike Rental API.postman_collection.json`
+
+It contains requests organized by API module, including authentication, users, stations, bikes, rentals, pricing, and reports.
+
+The collection uses environment or collection variables for values such as:
+
+- `baseUrl`
+- `riderToken`
+- `adminToken`
+- `deviceKey`
+- `bikeId`
+- `qrPayload`
+
+**Postman shared collection link:** To be added after publishing the collection through Postman Share.
+
+Run the collection using Postman's Collection Runner to verify the API requests and their expected responses.
+
+## Expected HTTP Status Codes
+
+| Status | Meaning |
+|---|---|
+| 200 | OK |
+| 201 | Created |
+| 400 | Bad Request |
+| 401 | Unauthorized |
+| 403 | Forbidden |
+| 404 | Not Found |
+| 409 | Conflict |
+
+## Security and Configuration Notes
+
+- Never commit `.env`.
+- Keep `.env.example` with placeholder values only.
+- Do not commit `node_modules/`.
+- Use valid database credentials and secure JWT/device secrets.
+- Protected endpoints require the appropriate authentication.
+
+## Milestone 3 Deliverables
+
+- Layered Node.js and Express backend.
+- PostgreSQL database migration for Milestone 3.
+- Authentication and authorization middleware.
+- REST API endpoints.
+- Postman collection JSON.
+- Backend setup and documentation.
+
+## Project Repository
+
+GitHub Repository:
+
+https://github.com/Omar8983/Smart-Bike-Rental-App
